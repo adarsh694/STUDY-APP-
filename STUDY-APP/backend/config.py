@@ -1,4 +1,8 @@
 from groq import Groq
+import os
+from dotenv import load_dotenv
 
-API_KEY = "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"
+load_dotenv(r"e:\AI_POWERED_STUDYASSISTANT.PY\.env")
+
+API_KEY = os.getenv("GROQ_API_KEY")
 client = Groq(api_key=API_KEY)
