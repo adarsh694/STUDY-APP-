@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css"/>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js">
+</script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>StudyAI — Your Math Tutor</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: #2a2a3a;
+    --accent: #7c6aff;
+    --accent2: #ff6a9e;
+    --accent3: #6affda;
+    --text: #e8e8f0;
+    --text-dim: #6b6b80;
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,106,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,106,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .glow-orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .glow-orb.one {
+    width: 400px; height: 400px;
+    background: rgba(124,106,255,0.12);
+    top: -100px; left: -100px;
+  }
+  .glow-orb.two {
+    width: 300px; height: 300px;
+    background: rgba(255,106,158,0.08);
+    bottom: 100px; right: -50px;
+  }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    padding: 40px 0 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: -0.5px;
+  }
+
+  .logo span {
+    color: var(--accent);
+  }
+
+  .badge {
+    font-size: 11px;
+    padding: 4px 12px;
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* Hero */
+  .hero {
+    margin-bottom: 48px;
+  }
+
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(36px, 6vw, 56px);
+    line-height: 1.05;
+    letter-spacing: -2px;
+    margin-bottom: 16px;
+  }
+
+  .hero h1 .line2 {
+    color: var(--accent);
+  }
+
+  .hero p {
+    color: var(--text-dim);
+    font-size: 14px;
+    line-height: 1.7;
+    max-width: 480px;
+  }
+
+  /* Mode Toggle */
+  .mode-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .mode-label {
+    font-size: 12px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .toggle-wrap {
+    display: flex;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .toggle-btn {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 6px 16px;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .toggle-btn.active {
+    background: var(--accent);
+    color: white;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 6px;
+  }
+
+  .tab {
+    flex: 1;
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .tab.active {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  /* Panels */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    margin-bottom: 20px;
+    transition: border-color 0.2s;
+  }
+
+  .card:hover {
+    border-color: rgba(124,106,255,0.3);
+  }
+
+  .card-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--accent);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Input */
+  .input-wrap {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  input[type="text"] {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    padding: 14px 18px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input[type="text"]:focus {
+    border-color: var(--accent);
+  }
+
+  input[type="text"]::placeholder {
+    color: var(--text-dim);
+  }
+
+  .btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 14px 24px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+
+  .btn:hover {
+    background: #9580ff;
+    transform: translateY(-1px);
+  }
+
+  .btn:active {
+    transform: translateY(0);
+  }
+
+  .btn.secondary {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .btn.secondary:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--surface2);
+  }
+
+  .btn-danger {
+    background: transparent;
+    border: 1px solid rgba(255,106,158,0.3);
+    color: var(--accent2);
+    border-radius: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 6px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-danger:hover {
+    background: rgba(255,106,158,0.1);
+  }
+
+  /* Image upload */
+  .upload-area {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 48px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .upload-area:hover, .upload-area.dragover {
+    border-color: var(--accent);
+    background: rgba(124,106,255,0.04);
+  }
+
+  .upload-area input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .upload-icon {
+    font-size: 36px;
+    margin-bottom: 12px;
+    display: block;
+  }
+
+  .upload-text {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.6;
+  }
+
+  .upload-text strong {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  #preview-img {
+    max-width: 100%;
+    border-radius: 12px;
+    margin-top: 16px;
+    display: none;
+    border: 1px solid var(--border);
+  }
+
+  /* Response */
+  .response-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-top: 20px;
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .response-box.visible {
+    display: block;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .response-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .response-tag {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--accent3);
+  }
+
+  .response-content {
+    font-size: 13px;
+    line-height: 1.9;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* Questions display */
+  .questions-grid {
+    display: grid;
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .question-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    animation: fadeIn 0.3s ease both;
+  }
+
+  .question-item:nth-child(2) { animation-delay: 0.1s; }
+  .question-item:nth-child(3) { animation-delay: 0.2s; }
+
+  .q-badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 100px;
+    white-space: nowrap;
+    margin-top: 1px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .q-badge.easy { background: rgba(106,255,218,0.12); color: var(--accent3); }
+  .q-badge.moderate { background: rgba(255,190,100,0.12); color: #ffbe64; }
+  .q-badge.hard { background: rgba(255,106,158,0.12); color: var(--accent2); }
+
+  .q-text {
+    font-size: 13px;
+    line-height: 1.6;
+    flex: 1;
+  }
+
+  /* Loader */
+  .loader {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    padding: 20px 0;
+    color: var(--text-dim);
+    font-size: 13px;
+  }
+
+  .loader.visible { display: flex; }
+
+  .spinner {
+    width: 18px; height: 18px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Mistakes */
+  .mistake-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .mistake-meta {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+
+  .mistake-q {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 24px;
+    color: var(--text-dim);
+    font-size: 13px;
+    line-height: 1.8;
+  }
+
+  .empty-icon { font-size: 32px; margin-bottom: 12px; display: block; }
+
+  /* Error */
+  .error-msg {
+    background: rgba(255,106,158,0.08);
+    border: 1px solid rgba(255,106,158,0.2);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 13px;
+    color: var(--accent2);
+    margin-top: 16px;
+    display: none;
+  }
+
+  .error-msg.visible { display: block; }
+
+  /* Wrong answer picker */
+  .wrong-picker {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    display: none;
+  }
+
+  .wrong-picker.visible { display: block; }
+
+  .wrong-picker p {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .wrong-btns {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .wrong-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 6px 14px;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .wrong-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+  .wrong-btn.selected {
+    background: rgba(255,106,158,0.12);
+    border-color: var(--accent2);
+    color: var(--accent2);
+  }
+
+  .save-wrong-btn {
+    margin-top: 12px;
+    display: none;
+  }
+
+  .save-wrong-btn.visible { display: inline-block; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="glow-orb one"></div>
+<div class="glow-orb two"></div>
+
+<div class="container">
+  <header>
+    <div class="logo">Study<span>AI</span></div>
+    <div class="badge">Beta v0.1</div>
+  </header>
+
+  <div class="hero">
+    <h1>Learn Smarter.<br><span class="line2">Not Harder.</span></h1>
+    <p>AI-powered math tutor that explains the why, not just the how. Upload a problem or type a topic.</p>
+  </div>
+
+  <!-- Mode Toggle -->
+  <div class="mode-row">
+    <span class="mode-label">Mode</span>
+    <div class="toggle-wrap">
+      <button class="toggle-btn active" onclick="setMode('casual')" id="btn-casual">Casual</button>
+      <button class="toggle-btn" onclick="setMode('exam')" id="btn-exam">Exam</button>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('explain')">Explain Topic</button>
+    <button class="tab" onclick="switchTab('questions')">Practice Questions</button>
+    <button class="tab" onclick="switchTab('image')">Solve from Image</button>
+    <button class="tab" onclick="switchTab('mistakes')">Mistake Log</button>
+  </div>
+
+  <!-- EXPLAIN PANEL -->
+  <div class="panel active" id="panel-explain">
+    <div class="card">
+      <div class="card-label">Topic</div>
+      <div class="input-wrap">
+        <input type="text" id="explain-input" placeholder="e.g. quadratic equations, derivatives, matrices..." />
+        <button class="btn" onclick="explainTopic()">Explain →</button>
+      </div>
+    </div>
+    <div class="loader" id="explain-loader"><div class="spinner"></div> Thinking step by step...</div>
+    <div class="error-msg" id="explain-error"></div>
+    <div class="response-box" id="explain-response">
+      <div class="response-header">
+        <span class="response-tag">Explanation</span>
+        <span id="explain-mode-tag" style="font-size:11px;color:var(--text-dim)"></span>
+      </div>
+      <div class="response-content" id="explain-content"></div>
+    </div>
+  </div>
+
+  <!-- QUESTIONS PANEL -->
+  <div class="panel" id="panel-questions">
+    <div class="card">
+      <div class="card-label">Generate Questions</div>
+      <div class="input-wrap">
+        <input type="text" id="questions-input" placeholder="e.g. integration by parts, probability..." />
+        <button class="btn" onclick="getQuestions()">Generate →</button>
+      </div>
+    </div>
+    <div class="loader" id="questions-loader"><div class="spinner"></div> Generating questions...</div>
+    <div class="error-msg" id="questions-error"></div>
+    <div class="questions-grid" id="questions-grid"></div>
+    <div class="wrong-picker" id="wrong-picker">
+      <p>Mark wrong answers to track</p>
+      <div class="wrong-btns">
+        <button class="wrong-btn" onclick="toggleWrong(this, 'EASY')">Easy</button>
+        <button class="wrong-btn" onclick="toggleWrong(this, 'MODERATE')">Moderate</button>
+        <button class="wrong-btn" onclick="toggleWrong(this, 'HARD')">Hard</button>
+      </div>
+      <button class="btn secondary save-wrong-btn" id="save-wrong-btn" onclick="saveWrong()">Save to Mistake Log</button>
+    </div>
+  </div>
+
+  <!-- IMAGE PANEL -->
+  <div class="panel" id="panel-image">
+    <div class="card">
+      <div class="card-label">Upload Problem</div>
+      <div class="upload-area" id="upload-area">
+        <input type="file" id="image-input" accept="image/*" onchange="previewImage(event)"/>
+        <span class="upload-icon">📷</span>
+        <div class="upload-text">
+          <strong>Click to upload</strong> or drag & drop<br>
+          Photo of your textbook or notebook problem
+        </div>
+        <img id="preview-img" src="" alt="preview"/>
+      </div>
+      <button class="btn" style="width:100%;margin-top:16px" onclick="solveImage()">Solve Problem →</button>
+    </div>
+    <div class="loader" id="image-loader"><div class="spinner"></div> Reading and solving your problem...</div>
+    <div class="error-msg" id="image-error"></div>
+    <div class="response-box" id="image-response">
+      <div class="response-header">
+        <span class="response-tag">Solution + Practice</span>
+        <span id="image-mode-tag" style="font-size:11px;color:var(--text-dim)"></span>
+      </div>
+      <div class="response-content" id="image-content"></div>
+    </div>
+  </div>
+
+  <!-- MISTAKES PANEL -->
+  <div class="panel" id="panel-mistakes">
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:20px 28px">
+      <div>
+        <div class="card-label" style="margin-bottom:0">Mistake Log</div>
+      </div>
+      <button class="btn secondary" onclick="loadMistakes()">Refresh</button>
+    </div>
+    <div id="mistakes-list"></div>
+  </div>
+</div>
+
+<script>
+  const API = 'http://127.0.0.1:8000';
+  let currentMode = 'casual';
+  let currentQuestions = {};
+  let selectedWrong = new Set();
+  let currentTopic = '';
+
+  function setMode(mode) {
+    currentMode = mode;
+    document.getElementById('btn-casual').classList.toggle('active', mode === 'casual');
+    document.getElementById('btn-exam').classList.toggle('active', mode === 'exam');
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.tab').forEach((t, i) => {
+      t.classList.toggle('active', ['explain','questions','image','mistakes'][i] === tab);
+    });
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-' + tab).classList.add('active');
+    if (tab === 'mistakes') loadMistakes();
+  }
+
+  function show(id) { document.getElementById(id).classList.add('visible'); }
+  function renderMath(elementId) {
+  const el = document.getElementById(elementId);
+  renderMathInElement(el, {
+    delimiters: [
+      {left: '$$', right: '$$', display: true},
+      {left: '$', right: '$', display: false},
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false
+  });
+}
+  function hide(id) { document.getElementById(id).classList.remove('visible'); }
+  function showLoader(id) { document.getElementById(id).classList.add('visible'); }
+  function hideLoader(id) { document.getElementById(id).classList.remove('visible'); }
+
+  async function explainTopic() {
+    const topic = document.getElementById('explain-input').value.trim();
+    if (!topic) return;
+
+    hide('explain-response'); hide('explain-error');
+    showLoader('explain-loader');
+
+    try {
+      const form = new FormData();
+      form.append('topic', topic);
+      form.append('mode', currentMode);
+
+      const res = await fetch(`${API}/explain`, { method: 'POST', body: form });
+      const data = await res.json();
+
+      if (data.explanation) {
+        document.getElementById('explain-content').textContent = data.explanation;
+        document.getElementById('explain-mode-tag').textContent = currentMode.toUpperCase() + ' MODE';
+        show('explain-response');renderMath('explain-content');
+      } else {
+        document.getElementById('explain-error').textContent = 'Something went wrong. Is your API running?';
+        show('explain-error');
+      }
+    } catch (e) {
+      document.getElementById('explain-error').textContent = 'Cannot connect to API. Make sure it is running on port 8000.';
+      show('explain-error');
+    }
+    hideLoader('explain-loader');
+  }
+
+  async function getQuestions() {
+    const topic = document.getElementById('questions-input').value.trim();
+    if (!topic) return;
+
+    currentTopic = topic;
+    document.getElementById('questions-grid').innerHTML = '';
+    hide('questions-error');
+    document.getElementById('wrong-picker').classList.remove('visible');
+    showLoader('questions-loader');
+    renderMath('questions-grid'); 
+
+    try {
+      const form = new FormData();
+      form.append('topic', topic);
+      form.append('mode', currentMode);
+
+      const res = await fetch(`${API}/questions`, { method: 'POST', body: form });
+      const data = await res.json();
+
+      if (data.questions) {
+        const lines = data.questions.split('\n').filter(l => l.trim());
+        currentQuestions = {};
+        const grid = document.getElementById('questions-grid');
+
+        lines.forEach(line => {
+          const match = line.match(/^(EASY|MODERATE|HARD):\s*(.+)/i);
+          if (match) {
+            const level = match[1].toUpperCase();
+            const text = match[2];
+            currentQuestions[level] = text;
+
+            const item = document.createElement('div');
+            item.className = 'question-item';
+            item.innerHTML = `
+              <span class="q-badge ${level.toLowerCase()}">${level}</span>
+              <span class="q-text">${text}</span>
+            `;
+            grid.appendChild(item);
+          }
+        });
+
+        document.getElementById('wrong-picker').classList.add('visible');
+        document.querySelectorAll('.wrong-btn').forEach(b => b.classList.remove('selected'));
+        selectedWrong.clear();
+        document.getElementById('save-wrong-btn').classList.remove('visible');
+      }
+    } catch (e) {
+      document.getElementById('questions-error').textContent = 'Cannot connect to API. Make sure it is running on port 8000.';
+      show('questions-error');
+    }
+    hideLoader('questions-loader');
+  }
+
+  function toggleWrong(btn, level) {
+    if (selectedWrong.has(level)) {
+      selectedWrong.delete(level);
+      btn.classList.remove('selected');
+    } else {
+      selectedWrong.add(level);
+      btn.classList.add('selected');
+    }
+    document.getElementById('save-wrong-btn').classList.toggle('visible', selectedWrong.size > 0);
+  }
+
+  async function saveWrong() {
+    for (const level of selectedWrong) {
+      if (currentQuestions[level]) {
+        const form = new FormData();
+        form.append('topic', currentTopic);
+        form.append('question', `${level}: ${currentQuestions[level]}`);
+        form.append('mode', currentMode);
+        await fetch(`${API}/save-mistake`, { method: 'POST', body: form });
+      }
+    }
+    selectedWrong.clear();
+    document.querySelectorAll('.wrong-btn').forEach(b => b.classList.remove('selected'));
+    document.getElementById('save-wrong-btn').classList.remove('visible');
+    alert('Saved to mistake log!');
+  }
+
+  function previewImage(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const img = document.getElementById('preview-img');
+    img.src = URL.createObjectURL(file);
+    img.style.display = 'block';
+    document.querySelector('.upload-text').style.display = 'none';
+    document.querySelector('.upload-icon').style.display = 'none';
+  }
+
+  async function solveImage() {
+    const fileInput = document.getElementById('image-input');
+    if (!fileInput.files[0]) { alert('Please upload an image first.'); return; }
+
+    hide('image-response'); hide('image-error');
+    showLoader('image-loader');
+
+    try {
+      const form = new FormData();
+      form.append('file', fileInput.files[0]);
+      form.append('mode', currentMode);
+
+      const res = await fetch(`${API}/solve-image`, { method: 'POST', body: form });
+      const data = await res.json();
+
+      if (data.solution) {
+        document.getElementById('image-content').textContent = data.solution;
+        document.getElementById('image-mode-tag').textContent = currentMode.toUpperCase() + ' MODE';
+        show('image-response');renderMath('image-content');
+      } else {
+        document.getElementById('image-error').textContent = 'Could not solve. Try a clearer image.';
+        show('image-error');
+      }
+    } catch (e) {
+      document.getElementById('image-error').textContent = 'Cannot connect to API. Make sure it is running on port 8000.';
+      show('image-error');
+    }
+    hideLoader('image-loader');
+  }
+
+  async function loadMistakes() {
+    const list = document.getElementById('mistakes-list');
+    list.innerHTML = '<div class="loader visible" style="padding:24px 0"><div class="spinner"></div> Loading...</div>';
+
+    try {
+      const res = await fetch(`${API}/mistakes`);
+      const data = await res.json();
+      const mistakes = data.mistakes || [];
+
+      if (mistakes.length === 0) {
+        list.innerHTML = `<div class="empty-state"><span class="empty-icon">✨</span>No mistakes yet.<br>Start practicing to track your weak areas.</div>`;
+        return;
+      }
+
+      list.innerHTML = '';
+      mistakes.reverse().forEach((m, i) => {
+        const item = document.createElement('div');
+        item.className = 'mistake-item';
+        item.innerHTML = `
+          <div>
+            <div class="mistake-meta">${m.date} · ${m.topic} · ${m.mode.toUpperCase()} MODE</div>
+            <div class="mistake-q">${m.question}</div>
+          </div>
+        `;
+        list.appendChild(item);
+      });
+    } catch (e) {
+      list.innerHTML = '<div class="empty-state">Cannot connect to API.</div>';
+    }
+  }
+
+  // Enter key support
+  document.getElementById('explain-input').addEventListener('keydown', e => { if (e.key === 'Enter') explainTopic(); });
+  document.getElementById('questions-input').addEventListener('keydown', e => { if (e.key === 'Enter') getQuestions(); });
+
+  // Drag and drop
+  const uploadArea = document.getElementById('upload-area');
+  uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+  uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+  uploadArea.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadArea.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) {
+      const input = document.getElementById('image-input');
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+      previewImage({ target: { files: [file] } });
+    }
+  });
+</script>
+</body>
+</html>
